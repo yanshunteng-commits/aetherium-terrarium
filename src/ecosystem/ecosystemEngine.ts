@@ -54,7 +54,8 @@ interface ShockwaveRing {
 
 export interface EcosystemCallbacks {
   onPlayNote: (tier: SpiritTier, heightNorm: number, velocity: number, pan: number) => void;
-  onTauntChirp: (pan: number) => void;
+  onTauntChirp: (pan: number, forceVoice?: boolean) => void;
+  onThanosRageVoice: (pan: number, forceVoice?: boolean) => void;
   onFusionSound: (newTier: SpiritTier) => void;
   onInfinitySnapAudio: () => void;
   onBeatPulse: () => void;
@@ -409,12 +410,13 @@ export class EcosystemEngine {
     if (isRaccoon) {
       const line = ZAKO_TAUNT_LINES[Math.floor(Math.random() * ZAKO_TAUNT_LINES.length)];
       this.bubbles.spawn(spirit.position, line, 'zako');
-      this.callbacks.onTauntChirp(pan);
+      this.callbacks.onTauntChirp(pan, true);
       this.addRage(spirit.tier === 2 ? 9 : 6, spirit.position);
     } else {
       const line = THANOS_RAGE_LINES[Math.floor(Math.random() * THANOS_RAGE_LINES.length)];
       this.bubbles.spawn(spirit.position, line, 'rage');
       this.callbacks.onPlayNote(spirit.tier, hNorm, 0.95, pan);
+      this.callbacks.onThanosRageVoice(pan, true);
       this.addRage(12, spirit.position);
     }
 
@@ -611,7 +613,11 @@ export class EcosystemEngine {
     this.bubbles.spawn(raccoon.position, `贴脸暴击：${line}`, 'zako');
     this.spawnBurst(thanos.position, 32, '#ff4d6d');
     this.spawnShockwave(thanos.position, '#ff66c4', 4.8);
-    this.callbacks.onTauntChirp(THREE.MathUtils.clamp(raccoon.position.x / 4, -0.85, 0.85));
+    const pan = THREE.MathUtils.clamp(raccoon.position.x / 4, -0.85, 0.85);
+    this.callbacks.onTauntChirp(pan, true);
+    window.setTimeout(() => {
+      if (!this.dustingActive) this.callbacks.onThanosRageVoice(-pan * 0.5, true);
+    }, 1300);
     this.addRage(24, thanos.position);
   }
 

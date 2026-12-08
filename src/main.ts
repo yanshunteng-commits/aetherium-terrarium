@@ -45,7 +45,7 @@ function bootstrap(): void {
     tempo: capsule?.t ?? 72,
     brilliance: capsule?.g ?? 88,
     audioEnabled: false,
-    voiceEnabled: false,
+    voiceEnabled: true,
     ambientChorus: true,
     micEnabled: false,
     hudCollapsed: false,
@@ -114,7 +114,8 @@ function bootstrap(): void {
 
   const ecosystem = new EcosystemEngine(palette, textureBank, {
     onPlayNote: (tier, hNorm, vel, pan) => soundscape.playSpiritNote(tier, hNorm, vel, pan),
-    onTauntChirp: (pan) => soundscape.playTauntChirp(pan),
+    onTauntChirp: (pan, forceVoice) => soundscape.playTauntChirp(pan, Boolean(forceVoice)),
+    onThanosRageVoice: (pan, forceVoice) => soundscape.playThanosRageVoice(pan, Boolean(forceVoice)),
     onFusionSound: (newTier) => {
       soundscape.playFusionChord(newTier);
       worldStage.pulseWave();
@@ -365,7 +366,13 @@ function bootstrap(): void {
     },
     onUploadSprite: (tier, file) => textureBank.setCustomFile(tier, file),
     onResetSprites: () => textureBank.resetAll(),
-    getSpritePreview: (tier) => textureBank.getPreviewUrl(tier)
+    getSpritePreview: (tier) => textureBank.getPreviewUrl(tier),
+    onUploadVoice: (faction, file) => {
+      ensureAudioAwake();
+      return soundscape.setCustomVoiceFile(faction, file);
+    },
+    onResetVoices: () => soundscape.resetCustomVoices(),
+    getVoiceLabel: (faction) => soundscape.getVoiceLabel(faction)
   });
 
   hud.setCocoons(cocoons);

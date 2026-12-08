@@ -41,6 +41,9 @@ export interface HudActions {
   onUploadSprite: (tier: SpiritTier, file: File) => Promise<string>;
   onResetSprites: () => void;
   getSpritePreview: (tier: SpiritTier) => string;
+  onUploadVoice: (faction: 'raccoon' | 'thanos', file: File) => Promise<string>;
+  onResetVoices: () => void;
+  getVoiceLabel: (faction: 'raccoon' | 'thanos') => string;
 }
 
 export class HudController {
@@ -134,7 +137,7 @@ export class HudController {
 
       <!-- Top-Right Action Cluster -->
       <div class="top-right-bar collapsible-hud" aria-label="创意与分享工具">
-        <button class="icon-btn standalone" id="btn-upload" data-tip="自定义换图工坊 · 上传你的真实灭霸/小浣熊/好友梗图一键换装">${ICONS.upload}</button>
+        <button class="icon-btn standalone" id="btn-upload" data-tip="换图 & 换声工坊 · 自定义抖音角色图或导入抖音小浣熊/灭霸原声 MP3">${ICONS.upload}</button>
         <button class="icon-btn standalone" id="btn-compose" data-tip="封存整活光茧 · 写下寄语挂入生态舱">
           ${ICONS.cocoonWrite}
           <span class="btn-badge" id="cocoon-badge">4</span>
@@ -142,7 +145,7 @@ export class HudController {
         <button class="icon-btn standalone" id="btn-read" data-tip="阅览漂浮整活光茧">${ICONS.cocoonRead}</button>
         <button class="icon-btn standalone" id="btn-capsule" data-tip="复制「生态胶囊」分享链接 · 还原此刻阵营与电音">${ICONS.capsuleShare}</button>
         <button class="icon-btn standalone" id="btn-studio" data-tip="弹性、节奏、BGM 风格与氛围面板">${ICONS.studio}</button>
-        <button class="icon-btn standalone" id="btn-voice" data-tip="开启 / 关闭魔性中文语音喊麦（「闸口！闸口！」/「天命难违！」）">${ICONS.voice}</button>
+        <button class="icon-btn standalone" id="btn-voice" data-tip="开启 / 关闭抖音风小浣熊与灭霸语音包（已内置 8 条原声，可在工坊导入自定义音频）">${ICONS.voice}</button>
         <button class="icon-btn standalone" id="btn-mic" data-tip="麦克风声控 · 吹气起风 / 喊闸口触发全场同频蹦迪">${ICONS.mic}</button>
         <button class="icon-btn standalone" id="btn-poster" data-tip="截取高清纪念梗图海报 PNG">${ICONS.camera}</button>
         <button class="icon-btn standalone" id="btn-audio" data-tip="开启 / 静音佩德罗电音与响指音效">${ICONS.audioOff}</button>
@@ -214,20 +217,21 @@ export class HudController {
         戳小浣熊听「闸口~闸口~♡」 · 拖小浣熊撞灭霸暴击涨红温 · 满 100% 触发无限手套打响指 50% 化灰
       </div>
 
-      <!-- Custom Character Sprite Upload Workshop Modal -->
-      <div class="modal-backdrop" id="modal-upload" role="dialog" aria-label="自定义换图工坊">
+      <!-- Custom Character Sprite & Voice Upload Workshop Modal -->
+      <div class="modal-backdrop" id="modal-upload" role="dialog" aria-label="换图与语音工坊">
         <div class="modal-card">
           <div class="modal-head">
-            <span class="modal-title">换图工坊 · Custom Sprites</span>
+            <span class="modal-title">换图 &amp; 语音工坊 · Custom Studio</span>
             <button class="icon-btn" id="close-upload">${ICONS.close}</button>
           </div>
-          <div style="font-size:12px;color:var(--text-secondary);line-height:1.6;">
-            点击任意角色卡片即可上传你相册里的抖音灭霸、小浣熊或好友照片（支持 PNG 透明图 / JPG 自动柔边圆裁），立即全树生效。
+          <div style="font-size:12px;color:var(--text-secondary);line-height:1.55;">
+            点击角色卡片可替换任意图片；下方还可直接导入你收藏的抖音小浣熊 / 灭霸原声音频（MP3 / M4A / WAV）。
           </div>
           <div class="upload-grid" id="upload-grid"></div>
+          <div class="voice-upload-row" id="voice-upload-row"></div>
           <div class="modal-actions" style="justify-content:space-between;">
-            <button class="ghost-btn" id="btn-reset-sprites">恢复默认写实角色</button>
-            <button class="primary-btn" id="btn-done-upload">完成换装</button>
+            <button class="ghost-btn" id="btn-reset-sprites">恢复默认白丝图 &amp; 语音</button>
+            <button class="primary-btn" id="btn-done-upload">完成设置</button>
           </div>
         </div>
       </div>
@@ -357,6 +361,36 @@ export class HudController {
         input.value = '';
       });
       grid.appendChild(slot);
+    });
+
+    const voiceRow = this.q('#voice-upload-row');
+    voiceRow.innerHTML = '';
+    const factions: Array<{ key: 'raccoon' | 'thanos'; title: string }> = [
+      { key: 'raccoon', title: '小浣熊抖音原声' },
+      { key: 'thanos', title: '灭霸抖音原声' }
+    ];
+    factions.forEach(({ key, title }) => {
+      const box = document.createElement('label');
+      box.className = 'voice-slot';
+      box.innerHTML = `
+        <span class="voice-slot-title">🎙 ${title}</span>
+        <span class="voice-slot-status">${this.actions.getVoiceLabel(key)}</span>
+        <input type="file" accept="audio/*" style="display:none" />
+      `;
+      const input = box.querySelector('input') as HTMLInputElement;
+      input.addEventListener('change', async () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        try {
+          const label = await this.actions.onUploadVoice(key, file);
+          (box.querySelector('.voice-slot-status') as HTMLElement).textContent = label;
+          this.showToast(`已导入自定义「${title}」并立即试听 ✦`);
+        } catch {
+          this.showToast('音频解码失败，请上传 MP3 / M4A / WAV 文件');
+        }
+        input.value = '';
+      });
+      voiceRow.appendChild(box);
     });
   }
 
@@ -503,8 +537,9 @@ export class HudController {
     });
     this.q('#btn-reset-sprites').addEventListener('click', () => {
       this.actions.onResetSprites();
+      this.actions.onResetVoices();
       this.buildUploadSlots();
-      this.showToast('已恢复默认写实灭霸 & 小浣熊角色图');
+      this.showToast('已恢复默认白丝小浣熊/灭霸图与内置抖音风语音');
     });
 
     const bindRange = (id: string, valId: string | null, cb: (v: number) => void) => {

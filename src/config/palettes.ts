@@ -170,8 +170,8 @@ export const TIER_META: Record<
     baseScale: number;
   }
 > = {
-  1: { nameZh: '佩德罗萌新浣熊', nameEn: 'Pedro Raccoon', roleZh: '蹦迪小浣熊', faction: 'raccoon', radius: 0.36, baseScale: 0.96 },
-  2: { nameZh: '嚣张闸口浣熊', nameEn: 'Zako Raccoon', roleZh: '贴脸嘲讽王', faction: 'raccoon', radius: 0.44, baseScale: 1.18 },
+  1: { nameZh: '白丝佩德罗浣熊', nameEn: 'White-Silk Pedro', roleZh: '白丝蹦迪浣熊', faction: 'raccoon', radius: 0.36, baseScale: 0.98 },
+  2: { nameZh: '白丝闸口浣熊', nameEn: 'White-Silk Zako', roleZh: '墨镜白丝嘲讽王', faction: 'raccoon', radius: 0.44, baseScale: 1.20 },
   3: { nameZh: '红温紫薯灭霸', nameEn: 'Salty Thanos', roleZh: '破防紫薯精', faction: 'thanos', radius: 0.54, baseScale: 1.38 },
   4: { nameZh: '六宝石响指灭霸', nameEn: 'Infinity Thanos', roleZh: '天命打响指', faction: 'thanos', radius: 0.66, baseScale: 1.64 }
 };
@@ -229,17 +229,17 @@ export const SCALES: Record<ScaleKey, ScaleConfig> = {
 
 export const ZAKO_TAUNT_LINES = [
   '闸口~ 闸口~ ♡',
+  '穿白丝你打不着~ ♡',
   '杂鱼紫薯精~ ♡',
   '就这？打响指啊~',
   '灭建国救命啊！',
-  '佩德罗蹦起来！',
+  '白丝佩德罗蹦起来！',
   '闸口~ 怎么红温了♡',
-  '紫薯下巴好圆~',
-  '打不到我~ 闸口♡'
+  '看我白丝大长腿~ 闸口♡'
 ];
 
 export const THANOS_RAGE_LINES = [
-  '闭嘴！杂鱼浣熊！',
+  '闭嘴！白丝杂鱼浣熊！',
   '别逼我打响指！！',
   '紫薯红温警告！',
   '天命难违！！',
