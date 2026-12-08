@@ -172,8 +172,8 @@ export const TIER_META: Record<
 > = {
   1: { nameZh: '白丝佩德罗浣熊', nameEn: 'White-Silk Pedro', roleZh: '白丝蹦迪浣熊', faction: 'raccoon', radius: 0.36, baseScale: 0.98 },
   2: { nameZh: '白丝闸口浣熊', nameEn: 'White-Silk Zako', roleZh: '墨镜白丝嘲讽王', faction: 'raccoon', radius: 0.44, baseScale: 1.20 },
-  3: { nameZh: '红温紫薯灭霸', nameEn: 'Salty Thanos', roleZh: '破防紫薯精', faction: 'thanos', radius: 0.54, baseScale: 1.38 },
-  4: { nameZh: '六宝石响指灭霸', nameEn: 'Infinity Thanos', roleZh: '天命打响指', faction: 'thanos', radius: 0.66, baseScale: 1.64 }
+  3: { nameZh: '女仆红温灭霸', nameEn: 'Maid Salty Thanos', roleZh: '女仆装紫薯精', faction: 'thanos', radius: 0.54, baseScale: 1.42 },
+  4: { nameZh: '女仆响指灭霸', nameEn: 'Maid Infinity Thanos', roleZh: '女仆装无限手套', faction: 'thanos', radius: 0.66, baseScale: 1.66 }
 };
 
 export interface ScaleConfig {
@@ -229,21 +229,21 @@ export const SCALES: Record<ScaleKey, ScaleConfig> = {
 
 export const ZAKO_TAUNT_LINES = [
   '闸口~ 闸口~ ♡',
-  '孩子们，灭霸红温了~',
+  '孩子们，灭霸穿女仆装啦~',
   '穿白丝你打不着~ ♡',
-  '唉，紫薯精要打响指了~',
+  '女仆紫薯精红温了~',
   '闸口闸口！神圣小浣熊♡',
-  '白丝佩德罗蹦起来！',
+  '唉，孩子们，灭霸是给角…',
   '这下小浣熊可惨了~',
-  '看我白丝大长腿~ 闸口♡'
+  '女仆长大人打响指啊♡'
 ];
 
 export const THANOS_RAGE_LINES = [
-  '我真的特别爱你……但必须化灰',
-  '闭嘴，白丝杂鱼小浣熊！',
+  '我真的特别爱你……',
+  '别笑我的女仆装！',
   '这下小浣熊可惨了！',
-  '别逼我在这里打响指！',
-  '天命难违！！'
+  '女仆也是天命难违！',
+  '闭嘴，白丝杂鱼小浣熊！'
 ];
 
 export const DUST_FAREWELL_LINES = [
