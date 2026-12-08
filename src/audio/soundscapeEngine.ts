@@ -41,8 +41,8 @@ export class SoundscapeEngine {
     thanos: null
   };
   private customNames: { raccoon: string; thanos: string } = {
-    raccoon: '内置抖音风小浣熊原声（4 条）',
-    thanos: '内置抖音风灭霸国配原声（4 条）'
+    raccoon: '牢二视频声线 · 少年痞气小浣熊（4 条）',
+    thanos: '牢二视频声线 · 低沉磁性灭霸（4 条）'
   };
   private decodingStarted = false;
   private currentVoiceNode: AudioBufferSourceNode | null = null;
@@ -196,8 +196,8 @@ export class SoundscapeEngine {
   resetCustomVoices(): void {
     this.customBuffers.raccoon = null;
     this.customBuffers.thanos = null;
-    this.customNames.raccoon = '内置抖音风小浣熊原声（4 条）';
-    this.customNames.thanos = '内置抖音风灭霸国配原声（4 条）';
+    this.customNames.raccoon = '牢二视频声线 · 少年痞气小浣熊（4 条）';
+    this.customNames.thanos = '牢二视频声线 · 低沉磁性灭霸（4 条）';
   }
 
   private stopActiveVoice(): void {
