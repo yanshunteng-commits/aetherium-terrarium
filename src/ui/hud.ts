@@ -122,7 +122,7 @@ export class HudController {
         </div>
 
         <div class="liquid-glass infinity-halo-pill" id="infinity-halo" role="button" tabindex="0"
-             data-tip="无限六宝石红温环 · 拖拽白丝小浣熊贴脸灭霸点亮宝石，点击立即打响指化灰 50%">
+             data-tip="无限六宝石 · 拖拽白丝浣熊贴脸点亮，点击打响指">
           <div class="stone-row" id="stone-row">
             ${STONE_COLORS.map((c, i) => `<span class="stone-orb" data-idx="${i}" style="--stone-color:${c}"></span>`).join('')}
           </div>
@@ -677,6 +677,7 @@ export class HudController {
 
   private wireTooltips(): void {
     this.root.addEventListener('pointerover', (e) => {
+      if (this.toastEl.classList.contains('visible')) return;
       const target = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-tip]');
       if (!target) return;
       const tip = target.getAttribute('data-tip');
@@ -694,6 +695,7 @@ export class HudController {
       if (target) this.tooltipEl.classList.remove('visible');
     });
     this.root.addEventListener('pointerdown', () => this.tooltipEl.classList.remove('visible'));
+    this.root.addEventListener('click', () => this.tooltipEl.classList.remove('visible'));
   }
 
   private wireIdleFade(): void {
