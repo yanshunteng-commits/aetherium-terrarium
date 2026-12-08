@@ -49,7 +49,7 @@ function bootstrap(): void {
     ambientChorus: true,
     micEnabled: false,
     hudCollapsed: false,
-    counts: capsule?.c ?? [16, 12, 6, 3],
+    counts: capsule?.c ?? [13, 10, 5, 3],
     totalFusions: 0,
     rageLevel: 22,
     snapCount: 0,

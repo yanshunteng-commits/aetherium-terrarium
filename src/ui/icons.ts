@@ -24,5 +24,7 @@ export const ICONS = {
   close: `<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
   prev: `<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>`,
   next: `<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>`,
-  gather: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M4 12h4m8 0h4M12 4v4m0 8v4"/></svg>`
+  gather: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M4 12h4m8 0h4M12 4v4m0 8v4"/></svg>`,
+  mood: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.5 2.2 2 3.5 2s2.5-.5 3.5-2"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/></svg>`,
+  lens: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>`
 } as const;
