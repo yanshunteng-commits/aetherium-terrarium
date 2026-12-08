@@ -51,6 +51,161 @@ body {
   cursor: pointer;
 }
 
+#snap-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at center, rgba(255, 248, 214, 0.98) 0%, rgba(255, 209, 102, 0.85) 36%, rgba(168, 85, 247, 0.65) 75%, rgba(12, 4, 26, 0.2) 100%);
+  transition: opacity 0.1s ease-out;
+}
+
+#snap-flash.flash {
+  opacity: 1;
+  transition: opacity 0.05s ease-in;
+}
+
+#snap-flash.fade {
+  opacity: 0;
+  transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Purple Thanos Red-Temp Rage Meter & Snap Trigger */
+.rage-hud {
+  position: fixed;
+  top: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 14px;
+}
+
+.rage-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: rgba(255, 232, 244, 0.9);
+  white-space: nowrap;
+}
+
+.rage-track {
+  width: 118px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.rage-fill {
+  height: 100%;
+  width: 22%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a855f7, #ff4d6d, #ffd166);
+  box-shadow: 0 0 12px rgba(255, 77, 109, 0.85);
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rage-pct {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffd166;
+  min-width: 30px;
+  text-align: right;
+}
+
+.snap-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid rgba(255, 209, 102, 0.65);
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.55), rgba(255, 209, 102, 0.42));
+  color: #fff9e6;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 16px rgba(255, 209, 102, 0.32);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.snap-btn svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+}
+
+.snap-btn:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 24px rgba(255, 209, 102, 0.68);
+}
+
+.snap-btn.hot {
+  animation: snapPulse 0.85s ease-in-out infinite;
+  border-color: #ffd166;
+  background: linear-gradient(135deg, #ff4d6d, #ffd166);
+  color: #16051f;
+}
+
+@keyframes snapPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 14px rgba(255, 77, 109, 0.7); }
+  50% { transform: scale(1.08); box-shadow: 0 0 28px rgba(255, 209, 102, 0.95); }
+}
+
+/* Custom Character Upload Grid */
+.upload-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.upload-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.upload-slot:hover {
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.09);
+  transform: translateY(-2px);
+}
+
+.upload-thumb {
+  width: 82px;
+  height: 82px;
+  object-fit: contain;
+  border-radius: 14px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.32));
+  padding: 4px;
+}
+
+.upload-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.upload-hint {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
 #hud-root {
   position: fixed;
   inset: 0;
@@ -790,7 +945,7 @@ body {
 
 .hud-toast {
   position: fixed;
-  top: 66px;
+  top: 98px;
   left: 50%;
   transform: translateX(-50%) translateY(-10px);
   z-index: 65;

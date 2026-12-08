@@ -10,10 +10,10 @@ import type {
 } from '../types';
 import { HAUTE_PALETTES, STARTER_COCOONS } from '../config/palettes';
 
-const STORAGE_KEY = 'aetherium_cocoons_v1';
+const STORAGE_KEY = 'zako_thanos_cocoons_v1';
 
 const VALID_MODES = new Set<SpatialMode>(['tree', 'orbit', 'vortex', 'heart', 'lake']);
-const VALID_SCALES = new Set<ScaleKey>(['pentatonic', 'lydian', 'dorian', 'luminous']);
+const VALID_SCALES = new Set<ScaleKey>(['pedro', 'zako', 'epic', 'luminous']);
 const VALID_ATMO = new Set<AtmosphereMode>(['motes', 'snow', 'fireflies', 'flurry']);
 const VALID_MOODS = new Set<MoodKey>(['curious', 'joyful', 'serene']);
 const VALID_STYLES = new Set<CocoonStyle>(['emerald', 'blush', 'amber', 'starlight']);
@@ -21,9 +21,7 @@ const VALID_STYLES = new Set<CocoonStyle>(['emerald', 'blush', 'amber', 'starlig
 function toBase64Url(str: string): string {
   const bytes = new TextEncoder().encode(str);
   let binary = '';
-  for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
@@ -31,16 +29,11 @@ function fromBase64Url(b64: string): string {
   const padded = b64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64.length + 3) % 4);
   const binary = atob(padded);
   const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return new TextDecoder().decode(bytes);
 }
 
-export function buildCapsulePayload(
-  state: AppState,
-  attachedNote?: WishCocoonData
-): CapsulePayload {
+export function buildCapsulePayload(state: AppState, attachedNote?: WishCocoonData): CapsulePayload {
   const payload: CapsulePayload = {
     v: 1,
     p: state.paletteIndex,
@@ -54,7 +47,6 @@ export function buildCapsulePayload(
     a: state.atmosphere,
     mood: state.mood
   };
-
   if (attachedNote) {
     payload.n = {
       to: attachedNote.to.slice(0, 48),
@@ -84,16 +76,16 @@ export function decodeCapsuleFromHash(hashStr: string): CapsulePayload | null {
         ? Math.max(0, Math.min(HAUTE_PALETTES.length - 1, parsed.p))
         : 0;
     const m = parsed.m && VALID_MODES.has(parsed.m) ? parsed.m : 'tree';
-    const s = parsed.s && VALID_SCALES.has(parsed.s) ? parsed.s : 'pentatonic';
+    const s = parsed.s && VALID_SCALES.has(parsed.s) ? parsed.s : 'pedro';
     const a = parsed.a && VALID_ATMO.has(parsed.a) ? parsed.a : 'motes';
     const mood = parsed.mood && VALID_MOODS.has(parsed.mood) ? parsed.mood : 'curious';
 
-    const rawCounts = Array.isArray(parsed.c) && parsed.c.length === 4 ? parsed.c : [20, 14, 6, 2];
+    const rawCounts = Array.isArray(parsed.c) && parsed.c.length === 4 ? parsed.c : [16, 12, 6, 3];
     const c: [number, number, number, number] = [
-      clampInt(rawCounts[0], 0, 48, 18),
+      clampInt(rawCounts[0], 0, 48, 16),
       clampInt(rawCounts[1], 0, 32, 12),
       clampInt(rawCounts[2], 0, 20, 6),
-      clampInt(rawCounts[3], 0, 12, 2)
+      clampInt(rawCounts[3], 0, 12, 3)
     ];
 
     const out: CapsulePayload = {
@@ -102,9 +94,9 @@ export function decodeCapsuleFromHash(hashStr: string): CapsulePayload | null {
       m,
       s,
       c,
-      e: clampInt(parsed.e, 20, 100, 82),
-      t: clampInt(parsed.t, 20, 100, 66),
-      g: clampInt(parsed.g, 30, 100, 86),
+      e: clampInt(parsed.e, 20, 100, 84),
+      t: clampInt(parsed.t, 20, 100, 72),
+      g: clampInt(parsed.g, 30, 100, 88),
       d: typeof parsed.d === 'boolean' ? parsed.d : true,
       a,
       mood
@@ -113,11 +105,11 @@ export function decodeCapsuleFromHash(hashStr: string): CapsulePayload | null {
     if (parsed.n && typeof parsed.n === 'object' && typeof parsed.n.message === 'string') {
       const style = VALID_STYLES.has(parsed.n.style as CocoonStyle)
         ? (parsed.n.style as CocoonStyle)
-        : 'emerald';
+        : 'blush';
       out.n = {
-        to: String(parsed.n.to || '星海来客').slice(0, 48),
+        to: String(parsed.n.to || '紫薯精灭霸').slice(0, 48),
         message: String(parsed.n.message).slice(0, 260),
-        from: String(parsed.n.from || '匿名守林人').slice(0, 48),
+        from: String(parsed.n.from || '佩德罗小浣熊').slice(0, 48),
         style
       };
     }
@@ -159,7 +151,7 @@ export function saveUserCocoon(item: WishCocoonData, existing: WishCocoonData[])
     const customOnly = next.filter((c) => !c.builtIn).slice(0, 24);
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(customOnly));
   } catch {
-    // Ignore storage quota / private mode errors
+    // Ignore
   }
   return next;
 }

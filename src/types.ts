@@ -2,7 +2,7 @@ export type SpiritTier = 1 | 2 | 3 | 4;
 
 export type SpatialMode = 'tree' | 'orbit' | 'vortex' | 'heart' | 'lake';
 
-export type ScaleKey = 'pentatonic' | 'lydian' | 'dorian' | 'luminous';
+export type ScaleKey = 'pedro' | 'zako' | 'epic' | 'luminous';
 
 export type MoodKey = 'curious' | 'joyful' | 'serene';
 
@@ -46,14 +46,14 @@ export interface WishCocoonData {
 
 export interface CapsulePayload {
   v: 1;
-  p: number; // palette index
+  p: number;
   m: SpatialMode;
   s: ScaleKey;
-  c: [number, number, number, number]; // counts of tiers 1..4
-  e: number; // elasticity 0..100
-  t: number; // tempo 0..100
-  g: number; // brilliance 0..100
-  d: boolean; // crystal dome visible
+  c: [number, number, number, number];
+  e: number;
+  t: number;
+  g: number;
+  d: boolean;
   a: AtmosphereMode;
   mood: MoodKey;
   n?: {
@@ -73,14 +73,18 @@ export interface AppState {
   lens: LensKey;
   atmosphere: AtmosphereMode;
   domeVisible: boolean;
-  gatherAmount: number; // 0..1
-  elasticity: number; // 20..100
-  tempo: number; // 20..100
-  brilliance: number; // 30..100
+  gatherAmount: number;
+  elasticity: number;
+  tempo: number;
+  brilliance: number;
   audioEnabled: boolean;
+  voiceEnabled: boolean;
   ambientChorus: boolean;
   micEnabled: boolean;
   hudCollapsed: boolean;
   counts: [number, number, number, number];
   totalFusions: number;
+  rageLevel: number; // 0..100 Thanos red-temp meter
+  snapCount: number;
+  dustingActive: boolean;
 }

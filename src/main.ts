@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { AppState, LensKey, WishCocoonData } from './types';
 import { HAUTE_PALETTES, SCALES, TIER_META } from './config/palettes';
 import { WorldStage } from './scene/worldStage';
+import { SpriteTextureBank } from './ecosystem/spriteTextures';
 import { EcosystemEngine, type SpiritAgent } from './ecosystem/ecosystemEngine';
 import { SoundscapeEngine } from './audio/soundscapeEngine';
 import { MicResonanceAnalyzer } from './audio/micResonance';
@@ -17,9 +18,9 @@ import { renderCommemorativePoster } from './capsule/posterExport';
 import { HudController } from './ui/hud';
 
 const LENS_PRESETS: Record<LensKey, { radius: number; polar: number; targetY: number; fov: number }> = {
-  standard: { radius: 15.6, polar: 1.33, targetY: 3.92, fov: 44 },
-  low: { radius: 13.4, polar: 1.5, targetY: 4.25, fov: 48 },
-  macro: { radius: 8.0, polar: 1.28, targetY: 3.9, fov: 36 }
+  standard: { radius: 15.8, polar: 1.33, targetY: 3.95, fov: 44 },
+  low: { radius: 13.6, polar: 1.5, targetY: 4.25, fov: 48 },
+  macro: { radius: 8.2, polar: 1.28, targetY: 3.95, fov: 36 }
 };
 
 function bootstrap(): void {
@@ -34,21 +35,25 @@ function bootstrap(): void {
     paletteIndex: capsule?.p ?? 0,
     autoSymphony: false,
     mode: capsule?.m ?? 'tree',
-    scale: capsule?.s ?? 'pentatonic',
+    scale: capsule?.s ?? 'pedro',
     mood: capsule?.mood ?? 'curious',
     lens: 'standard',
     atmosphere: capsule?.a ?? 'motes',
     domeVisible: capsule?.d ?? true,
     gatherAmount: 0,
-    elasticity: capsule?.e ?? 82,
-    tempo: capsule?.t ?? 66,
-    brilliance: capsule?.g ?? 86,
+    elasticity: capsule?.e ?? 84,
+    tempo: capsule?.t ?? 72,
+    brilliance: capsule?.g ?? 88,
     audioEnabled: false,
+    voiceEnabled: false,
     ambientChorus: true,
     micEnabled: false,
     hudCollapsed: false,
-    counts: capsule?.c ?? [22, 16, 7, 3],
-    totalFusions: 0
+    counts: capsule?.c ?? [16, 12, 6, 3],
+    totalFusions: 0,
+    rageLevel: 22,
+    snapCount: 0,
+    dustingActive: false
   };
 
   let palette = HAUTE_PALETTES[state.paletteIndex];
@@ -68,7 +73,6 @@ function bootstrap(): void {
     attachedCapsuleCocoonId = incoming.id;
   }
 
-  // Three.js Renderer, Scene & Camera
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
     alpha: false,
@@ -87,7 +91,6 @@ function bootstrap(): void {
 
   const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 140);
 
-  // Sculptural ambient & bioluminescent lighting
   const hemiLight = new THREE.HemisphereLight(palette.auroraA, palette.bgBottom, 1.15);
   const keyLight = new THREE.PointLight(palette.auroraC, 2.2, 24);
   keyLight.position.set(4.5, 9.2, 6.2);
@@ -95,13 +98,13 @@ function bootstrap(): void {
   rimLight.position.set(-5.2, 4.0, -4.5);
   scene.add(hemiLight, keyLight, rimLight);
 
-  // Audio & Mic Subsystems
   const soundscape = new SoundscapeEngine();
   soundscape.setScale(state.scale);
 
+  const textureBank = new SpriteTextureBank();
+
   let elapsedTime = 0;
 
-  // 3D World Stage & Bioluminescent Ecosystem
   const worldStage = new WorldStage(palette, isMobile);
   worldStage.setDomeVisible(state.domeVisible);
   worldStage.syncCocoons(cocoons);
@@ -109,24 +112,34 @@ function bootstrap(): void {
 
   let hud!: HudController;
 
-  const ecosystem = new EcosystemEngine(palette, {
-    onPlayNote: (tier, hNorm, vel, pan) => {
-      soundscape.playSpiritNote(tier, hNorm, vel, pan);
-    },
+  const ecosystem = new EcosystemEngine(palette, textureBank, {
+    onPlayNote: (tier, hNorm, vel, pan) => soundscape.playSpiritNote(tier, hNorm, vel, pan),
+    onTauntChirp: (pan) => soundscape.playTauntChirp(pan),
     onFusionSound: (newTier) => {
       soundscape.playFusionChord(newTier);
       worldStage.pulseWave();
       const info = TIER_META[newTier];
-      hud?.showToast(`共鸣融合成功 ✦ 诞生「${info.nameZh} · ${info.instrumentZh}」`);
+      hud?.showToast(`魔性合体成功 ✦ 诞生「${info.nameZh} · ${info.roleZh}」`);
     },
-    onSplashRipple: (x, z, intensity) => {
-      worldStage.triggerRipple(x, z, intensity, elapsedTime);
-    },
+    onInfinitySnapAudio: () => soundscape.playInfinitySnap(),
+    onBeatPulse: () => soundscape.playBeatPulse(),
+    onSplashRipple: (x, z, intensity) => worldStage.triggerRipple(x, z, intensity, elapsedTime),
     onCountsChanged: (counts, totalFusions) => {
       state.counts = counts;
       state.totalFusions = totalFusions;
       hud?.syncState(state, palette, true);
-    }
+    },
+    onRageChanged: (rage, snapCount, dustingActive) => {
+      state.rageLevel = rage;
+      state.snapCount = snapCount;
+      state.dustingActive = dustingActive;
+      hud?.syncState(state, palette);
+    },
+    onSnapFlash: () => {
+      hud?.triggerSnapFlash();
+      worldStage.pulseWave();
+    },
+    onToast: (msg) => hud?.showToast(msg)
   });
   scene.add(ecosystem.group);
   ecosystem.seedPopulation(state.counts, state.mode);
@@ -137,12 +150,8 @@ function bootstrap(): void {
       ecosystem.applyBreeze(strength * 3.8);
       soundscape.playBreezeChime();
     },
-    onTone: (pitchNorm, energy) => {
-      ecosystem.triggerMicResonance(pitchNorm, energy);
-    },
-    onEnergy: (level) => {
-      worldStage.setMicEnergy(level);
-    },
+    onTone: (pitchNorm, energy) => ecosystem.triggerMicResonance(pitchNorm, energy),
+    onEnergy: (level) => worldStage.setMicEnergy(level),
     onStateChange: (active, msg) => {
       state.micEnabled = active;
       hud.syncState(state, palette);
@@ -150,7 +159,6 @@ function bootstrap(): void {
     }
   });
 
-  // Camera spherical orbit state
   const camState = {
     azimuth: 0.25,
     polar: LENS_PRESETS.standard.polar,
@@ -186,9 +194,7 @@ function bootstrap(): void {
     worldStage.setPalette(palette);
     ecosystem.setPalette(palette);
     hud.syncState(state, palette);
-    if (!silent) {
-      hud.showToast(`色盘切换 · ${palette.nameZh} (${palette.nameEn})`);
-    }
+    if (!silent) hud.showToast(`灯光主题切换 · ${palette.nameZh}`);
   };
 
   const copyText = async (text: string): Promise<boolean> => {
@@ -198,7 +204,7 @@ function bootstrap(): void {
         return true;
       }
     } catch {
-      // Fallback below
+      // Fallback
     }
     const ta = document.createElement('textarea');
     ta.value = text;
@@ -211,7 +217,6 @@ function bootstrap(): void {
     return ok;
   };
 
-  // Wire VisionOS HUD Controller
   hud = new HudController(hudRoot, {
     onSelectPalette: (idx) => {
       state.autoSymphony = false;
@@ -220,7 +225,7 @@ function bootstrap(): void {
     onToggleAutoSymphony: () => {
       state.autoSymphony = !state.autoSymphony;
       hud.syncState(state, palette);
-      hud.showToast(state.autoSymphony ? '自动色彩交响已开启 ✦' : '已定格当前极光色盘');
+      hud.showToast(state.autoSymphony ? '自动霓虹蹦迪灯光已开启 ✦' : '已定格当前灯光主题');
     },
     onSelectMode: (mode) => {
       ensureAudioAwake();
@@ -228,11 +233,11 @@ function bootstrap(): void {
       worldStage.pulseWave();
       hud.syncState(state, palette);
       const labelMap = {
-        tree: '世界树 · 分层螺旋生态',
-        orbit: '星轨八音盒 · 光针扫过即发声',
-        vortex: '潮汐漩涡 · 荧光上升洋流',
-        heart: '心跳共鸣球 · 脉动聚散',
-        lake: '镜湖栖息 · 贴水泛起声波涟漪'
+        tree: '闸口神树 · 佩德罗小浣熊包围紫薯灭霸',
+        orbit: '星轨蹦迪 · 旋转光针扫过自动发声',
+        vortex: '佩德罗漩涡 · 全员魔性旋转升空',
+        heart: '灭霸比心 · 反差萌心跳共鸣阵',
+        lake: '镜湖对峙 · 贴水泛起声波涟漪'
       };
       hud.showToast(labelMap[mode]);
     },
@@ -255,7 +260,7 @@ function bootstrap(): void {
       soundscape.setScale(scale);
       hud.syncState(state, palette);
       ecosystem.triggerHarmonicWave(false);
-      hud.showToast(`和声调式切换 · ${SCALES[scale].nameZh}`);
+      hud.showToast(`BGM 风格切换 · ${SCALES[scale].nameZh}`);
     },
     onSelectAtmosphere: (atmo) => {
       state.atmosphere = atmo;
@@ -269,7 +274,7 @@ function bootstrap(): void {
     onToggleChorus: () => {
       state.ambientChorus = !state.ambientChorus;
       hud.syncState(state, palette);
-      hud.showToast(state.ambientChorus ? '生态自主和声已恢复' : '已暂停自主和声（仍可手动交互发声）');
+      hud.showToast(state.ambientChorus ? '佩德罗蹦迪节拍已恢复' : '已暂停自动节拍');
     },
     onChangeElasticity: (val) => {
       state.elasticity = val;
@@ -287,7 +292,7 @@ function bootstrap(): void {
       ensureAudioAwake();
       hud.hideGestureWhisper();
       worldStage.pulsePipette();
-      ecosystem.dispenseFromNozzle(1);
+      ecosystem.dispenseFromNozzle(Math.random() < 0.4 ? 2 : 1, '空投！闸口~ ♡');
     },
     onDispenseCascade: () => {
       ensureAudioAwake();
@@ -295,25 +300,35 @@ function bootstrap(): void {
       for (let i = 0; i < 6; i++) {
         window.setTimeout(() => {
           worldStage.pulsePipette();
-          ecosystem.dispenseFromNozzle(i === 5 ? 2 : 1);
-        }, i * 165);
+          ecosystem.dispenseFromNozzle(i % 2 === 0 ? 1 : 2, i === 0 ? '小浣熊空降！闸口闸口！' : undefined);
+        }, i * 155);
       }
-      hud.showToast('星露瀑布释放 6 枚发光精灵 ✦');
+      hud.showToast('空投 6 只魔性小浣熊支援嘲讽 ✦');
     },
     onHarmonicWave: () => {
       ensureAudioAwake();
       hud.hideGestureWhisper();
       worldStage.pulseWave();
       const fused = ecosystem.triggerHarmonicWave(true);
-      if (fused === 0) {
-        hud.showToast('共鸣声波已扫过全树 ✦');
-      }
+      if (fused === 0) hud.showToast('全树齐喊「闸口~闸口~♡」✦');
     },
     onTriggerBreeze: () => {
       ensureAudioAwake();
-      worldStage.pulseBreeze(1.1);
-      ecosystem.applyBreeze(4.2);
+      worldStage.pulseBreeze(1.15);
+      ecosystem.applyBreeze(4.4);
       soundscape.playBreezeChime();
+    },
+    onTriggerSnap: () => {
+      ensureAudioAwake();
+      hud.hideGestureWhisper();
+      ecosystem.triggerInfinitySnap();
+    },
+    onToggleVoice: () => {
+      ensureAudioAwake();
+      const next = soundscape.toggleVoice();
+      state.voiceEnabled = next;
+      hud.syncState(state, palette);
+      hud.showToast(next ? '「闸口闸口」魔性语音喊麦已开启 ✦' : '已关闭语音喊麦');
     },
     onToggleMic: () => {
       ensureAudioAwake();
@@ -324,7 +339,7 @@ function bootstrap(): void {
       state.audioEnabled = next;
       userMutedAudio = !next;
       hud.syncState(state, palette);
-      hud.showToast(next ? '空间声景已开启 ✦' : '空间声景已静音');
+      hud.showToast(next ? '佩德罗电音与响指音效已开启 ✦' : '已静音');
     },
     onCapturePoster: () => {
       renderer.render(scene, camera);
@@ -337,29 +352,27 @@ function bootstrap(): void {
       const ok = await copyText(url);
       hud.showToast(
         ok
-          ? '「生态声景胶囊」链接已复制！对方打开即可复现此刻生态与旋律'
+          ? '「闸口生态胶囊」链接已复制！对方打开即可复现此刻阵营与电音'
           : '生态胶囊链接已写入地址栏，可直接复制分享'
       );
     },
     onCreateCocoon: (data) => {
-      const item: WishCocoonData = {
-        ...data,
-        id: `user-${Date.now()}`,
-        createdAt: Date.now()
-      };
+      const item: WishCocoonData = { ...data, id: `user-${Date.now()}`, createdAt: Date.now() };
       cocoons = saveUserCocoon(item, cocoons);
       worldStage.syncCocoons(cocoons);
       hud.setCocoons(cocoons);
       return item;
-    }
+    },
+    onUploadSprite: (tier, file) => textureBank.setCustomFile(tier, file),
+    onResetSprites: () => textureBank.resetAll(),
+    getSpritePreview: (tier) => textureBank.getPreviewUrl(tier)
   });
 
   hud.setCocoons(cocoons);
   hud.syncState(state, palette);
 
-  // If opened via a shared #capsule= URL, greet and gently open attached wish cocoon
   if (capsule) {
-    hud.showToast('已解封「生态声景胶囊」✦ 正在重现寄件人的生态与旋律');
+    hud.showToast('已解封「闸口灭霸树」生态胶囊 ✦');
     if (attachedCapsuleCocoonId) {
       window.setTimeout(() => {
         if (attachedCapsuleCocoonId) hud.openCocoonViewer(attachedCapsuleCocoonId);
@@ -367,7 +380,7 @@ function bootstrap(): void {
     }
   }
 
-  // Interactive 3D Pointer, Raycasting, Orbit & Drag-to-Fuse
+  // Interactive 3D Pointer, Raycasting, Orbit, Face-Taunt & Drag-to-Fuse
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
   const dragPlane = new THREE.Plane();
@@ -376,8 +389,6 @@ function bootstrap(): void {
 
   let pointerMode: 'none' | 'orbit' | 'spirit' = 'none';
   let activeSpirit: SpiritAgent | null = null;
-  let downX = 0;
-  let downY = 0;
   let prevX = 0;
   let prevY = 0;
   let movedDistance = 0;
@@ -387,21 +398,19 @@ function bootstrap(): void {
   const setNdc = (clientX: number, clientY: number) => {
     pointerNdc.x = (clientX / window.innerWidth) * 2 - 1;
     pointerNdc.y = -(clientY / window.innerHeight) * 2 + 1;
-    ecosystem.setPointerLook(pointerNdc.x, pointerNdc.y);
   };
 
   renderer.domElement.addEventListener('pointerdown', (e) => {
     ensureAudioAwake();
     lastInteractionAt = elapsedTime;
     setNdc(e.clientX, e.clientY);
-    downX = prevX = e.clientX;
-    downY = prevY = e.clientY;
+    prevX = e.clientX;
+    prevY = e.clientY;
     movedDistance = 0;
     spiritDragging = false;
 
     raycaster.setFromCamera(pointerNdc, camera);
 
-    // 1. Check 3D Wish Cocoons first
     const cocoonHits = raycaster.intersectObjects(worldStage.getCocoonHitMeshes(), false);
     if (cocoonHits.length > 0) {
       const cid = cocoonHits[0].object.userData.cocoonId as string | undefined;
@@ -412,7 +421,6 @@ function bootstrap(): void {
       }
     }
 
-    // 2. Check 3D Soft-Body Spirits
     const spiritHits = raycaster.intersectObjects(ecosystem.getHitMeshes(), false);
     if (spiritHits.length > 0) {
       const sid = spiritHits[0].object.userData.spiritId as number | undefined;
@@ -428,7 +436,6 @@ function bootstrap(): void {
       }
     }
 
-    // 3. Otherwise smooth camera orbit + mirror lake ripple
     pointerMode = 'orbit';
     renderer.domElement.setPointerCapture(e.pointerId);
     if (raycaster.ray.intersectPlane(lakePlane, hitPoint) && hitPoint.length() < 12) {
@@ -469,16 +476,13 @@ function bootstrap(): void {
       return;
     }
 
-    // Idle hover raycast: highlight spirits & gently strum when sweeping fast
     raycaster.setFromCamera(pointerNdc, camera);
     const hits = raycaster.intersectObjects(ecosystem.getHitMeshes(), false);
     if (hits.length > 0) {
       const sid = hits[0].object.userData.spiritId as number;
       ecosystem.setHoveredSpirit(sid);
       stageEl.classList.add('hover-spirit');
-      if (Math.hypot(dx, dy) > 12) {
-        ecosystem.strumAlongPoint(hits[0].point);
-      }
+      if (Math.hypot(dx, dy) > 12) ecosystem.strumAlongPoint(hits[0].point);
     } else {
       ecosystem.setHoveredSpirit(null);
       stageEl.classList.remove('hover-spirit');
@@ -516,14 +520,12 @@ function bootstrap(): void {
     { passive: false }
   );
 
-  // Responsive Resize
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
-  // Master 60fps Render Loop
   let lastFrameMs = performance.now();
   let lastSymphonySwitch = 0;
 
@@ -533,18 +535,15 @@ function bootstrap(): void {
     lastFrameMs = nowMs;
     elapsedTime += dt;
 
-    // Gentle auto-orbit drift when user isn't steering camera
     if (pointerMode !== 'orbit' && elapsedTime - lastInteractionAt > 2.2) {
-      camState.targetAzimuth += dt * 0.11;
+      camState.targetAzimuth += dt * 0.12;
     }
 
-    // Auto Color Symphony cycling every 12 seconds
-    if (state.autoSymphony && elapsedTime - lastSymphonySwitch > 12) {
+    if (state.autoSymphony && elapsedTime - lastSymphonySwitch > 10) {
       lastSymphonySwitch = elapsedTime;
       applyPalette(state.paletteIndex + 1, true);
     }
 
-    // Smooth camera interpolation
     const damp = 1 - Math.exp(-dt * 5.2);
     camState.azimuth = THREE.MathUtils.lerp(camState.azimuth, camState.targetAzimuth, damp);
     camState.polar = THREE.MathUtils.lerp(camState.polar, camState.targetPolar, damp);
@@ -564,10 +563,7 @@ function bootstrap(): void {
     camera.position.y = Math.max(0.75, camera.position.y);
     camera.lookAt(0, camState.targetY, 0);
 
-    // Sample microphone resonance if enabled
     micAnalyzer.sample(nowMs);
-
-    // Step 3D stage & living ecosystem
     worldStage.update(dt, elapsedTime, state.brilliance, state.atmosphere);
     ecosystem.update(dt, elapsedTime, state, camera.position);
 
